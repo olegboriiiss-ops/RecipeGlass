@@ -1,0 +1,21 @@
+name: RecipeGlass
+options:
+  bundleIdPrefix: com.olegboriiiss
+  deploymentTarget:
+    iOS: "18.0"
+targets:
+  RecipeGlass:
+    type: application
+    platform: iOS
+    sources:
+      - path: RecipeGlass
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.olegboriiiss.RecipeGlass
+        PRODUCT_NAME: RecipeGlass
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1"
+        INFOPLIST_KEY_CFBundleDisplayName: RecipeGlass
+        INFOPLIST_KEY_NSUserNotificationsUsageDescription: "Напоминания о приготовлении рецептов."
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGN_STYLE: Automatic
