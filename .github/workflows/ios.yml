@@ -29,6 +29,21 @@ jobs:
       - name: Archive for device (unsigned)
         run: xcodebuild -project RecipeGlass.xcodeproj -scheme RecipeGlass -sdk iphoneos -destination 'generic/platform=iOS' -archivePath build/RecipeGlass.xcarchive CODE_SIGNING_ALLOWED=NO archive
 
+      - name: Package unsigned IPA
+        run: |
+          mkdir -p build/ipa/Payload
+          cp -R build/RecipeGlass.xcarchive/Products/Applications/RecipeGlass.app build/ipa/Payload/
+          cd build/ipa
+          /usr/bin/zip -r ../RecipeGlass-unsigned.ipa Payload
+
+      - name: Upload unsigned IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: RecipeGlass-unsigned-IPA
+          path: build/RecipeGlass-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Upload unsigned archive
         uses: actions/upload-artifact@v4
         with:
