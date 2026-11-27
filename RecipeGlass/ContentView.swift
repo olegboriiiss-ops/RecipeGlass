@@ -171,10 +171,14 @@ struct SettingsView: View {
 
 struct GlassCard: ViewModifier {
     func body(content: Content) -> some View {
+        #if compiler(>=6.2)
         if #available(iOS 26.0, *) {
             content.glassEffect(.regular, in: RoundedRectangle(cornerRadius: 24))
         } else {
             content.background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 24))
         }
+        #else
+        content.background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 24))
+        #endif
     }
 }
