@@ -1,0 +1,59 @@
+name: Build VK unsigned IPA
+
+on:
+  push:
+    branches: [vk-ipa-custom-scheme]
+    paths:
+      - "VK-iPhone-custom-scheme-project.zip"
+      - ".github/workflows/build-vk-custom.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Extract the uploaded iOS project
+        run: |
+          test -f VK-iPhone-custom-scheme-project.zip
+          unzip -q VK-iPhone-custom-scheme-project.zip -d .
+          test -f VKWeb/project.yml
+          test -f VKWeb/VKWeb/Config.swift
+          test -f VKWeb/VKWeb/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: |
+          cd VKWeb
+          xcodegen generate
+
+      - name: Build unsigned iPhone app
+        run: |
+          cd VKWeb
+          xcodebuild -project VKWeb.xcodeproj \
+            -scheme VKWeb \
+            -sdk iphoneos \
+            -configuration Release \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Package IPA
+        run: |
+          mkdir -p VKWeb/build/Payload
+          cp -R VKWeb/build/Build/Products/Release-iphoneos/VKWeb.app VKWeb/build/Payload/
+          cd VKWeb/build
+          /usr/bin/zip -qr VK-unsigned.ipa Payload
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: VK-unsigned-IPA
+          path: VKWeb/build/VK-unsigned.ipa
+          retention-days: 7
