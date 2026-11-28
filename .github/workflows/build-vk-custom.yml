@@ -21,7 +21,7 @@ jobs:
       - name: Extract the uploaded iOS project
         run: |
           test -f VK-iPhone-custom-scheme-project.zip
-          unzip -q VK-iPhone-custom-scheme-project.zip -d .
+          unzip -oq VK-iPhone-custom-scheme-project.zip -d .
           test -f VKWeb/project.yml
           test -f VKWeb/VKWeb/Config.swift
           test -f VKWeb/VKWeb/Assets.xcassets/AppIcon.appiconset/AppIcon.png
