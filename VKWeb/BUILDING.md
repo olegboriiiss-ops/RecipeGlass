@@ -1,0 +1,1 @@
+VK iOS wrapper. Build with XcodeGen, then archive for iOS device. The IPA artifact is unsigned and must be signed before installation.
