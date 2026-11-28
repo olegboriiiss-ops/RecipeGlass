@@ -21,10 +21,12 @@ jobs:
           unzip -q RecipeGlass.zip -d source
           test -d source/RecipeGlass/RecipeGlass.xcodeproj
 
-      - name: Fix asset catalog path from uploaded Xcode project
+      - name: Fix uploaded project build issues
         run: |
           sed -i '' 's|path = Assets.xcassets;|path = Resources/Assets.xcassets;|' source/RecipeGlass/RecipeGlass.xcodeproj/project.pbxproj
+          sed -i '' 's|timerStep.map { "|timerStep.map { _ in "|' source/RecipeGlass/RecipeGlass/Views/RecipeDetailView.swift
           grep -q 'path = Resources/Assets.xcassets;' source/RecipeGlass/RecipeGlass.xcodeproj/project.pbxproj
+          grep -q 'timerStep.map { _ in' source/RecipeGlass/RecipeGlass/Views/RecipeDetailView.swift
 
       - name: Select Xcode
         run: sudo xcode-select -s /Applications/Xcode.app
