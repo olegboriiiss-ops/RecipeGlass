@@ -7,7 +7,7 @@ targets:
   VKWeb:
     type: application
     platform: iOS
-    sources: [VKWeb]
+    sources: [.]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.mine.vkweb
