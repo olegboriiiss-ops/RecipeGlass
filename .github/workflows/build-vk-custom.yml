@@ -26,6 +26,20 @@ jobs:
           test -f VKWeb/VKWeb/Config.swift
           test -f VKWeb/VKWeb/Assets.xcassets/AppIcon.appiconset/AppIcon.png
 
+      - name: Apply compile fixes
+        run: |
+          sed -i '' 's/            Group {/            SwiftUI.Group {/' VKWeb/VKWeb/App.swift
+          cat > VKWeb/VKWeb/Notifier.swift <<'SWIFT'
+          import Foundation
+          import UserNotifications
+
+          enum Notifier {
+              static func setup() {
+                  UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge, .sound]) { _, _ in }
+              }
+          }
+          SWIFT
+
       - name: Install XcodeGen
         run: brew install xcodegen
 
