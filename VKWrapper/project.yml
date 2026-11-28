@@ -1,0 +1,23 @@
+name: VKWrapper
+options:
+  bundleIdPrefix: com.olegboriiiss
+  deploymentTarget:
+    iOS: "18.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    TARGETED_DEVICE_FAMILY: "1"
+targets:
+  VKWrapper:
+    type: application
+    platform: iOS
+    sources:
+      - VKApp
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.olegboriiiss.VKWrapper
+        PRODUCT_NAME: VK
+        INFOPLIST_KEY_CFBundleDisplayName: VK
+        GENERATE_INFOPLIST_FILE: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGNING_ALLOWED: NO
