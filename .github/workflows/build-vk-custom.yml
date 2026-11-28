@@ -4,7 +4,7 @@ on:
   push:
     branches: [vk-ipa-custom-scheme]
     paths:
-      - "VK-iPhone-custom-scheme-project.zip"
+      - "VKWeb-fixed.zip"
       - ".github/workflows/build-vk-custom.yml"
   workflow_dispatch:
 
@@ -18,27 +18,13 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Extract the uploaded iOS project
+      - name: Extract the fixed iOS project
         run: |
-          test -f VK-iPhone-custom-scheme-project.zip
-          unzip -oq VK-iPhone-custom-scheme-project.zip -d .
+          test -f VKWeb-fixed.zip
+          unzip -oq VKWeb-fixed.zip -d .
           test -f VKWeb/project.yml
           test -f VKWeb/VKWeb/Config.swift
           test -f VKWeb/VKWeb/Assets.xcassets/AppIcon.appiconset/AppIcon.png
-
-      - name: Apply compile fixes
-        run: |
-          sed -i '' 's/            Group {/            SwiftUI.Group {/' VKWeb/VKWeb/App.swift
-          cat > VKWeb/VKWeb/Notifier.swift <<'SWIFT'
-          import Foundation
-          import UserNotifications
-
-          enum Notifier {
-              static func setup() {
-                  UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge, .sound]) { _, _ in }
-              }
-          }
-          SWIFT
 
       - name: Install XcodeGen
         run: brew install xcodegen
