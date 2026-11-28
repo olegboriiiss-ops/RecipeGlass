@@ -1,0 +1,28 @@
+name: VKWeb
+options:
+  bundleIdPrefix: com.mine
+  deploymentTarget:
+    iOS: "16.0"
+targets:
+  VKWeb:
+    type: application
+    platform: iOS
+    sources: [VKWeb]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.mine.vkweb
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        SWIFT_VERSION: 5.0
+        TARGETED_DEVICE_FAMILY: "1"
+    info:
+      path: VKWeb/Info.plist
+      properties:
+        CFBundleDisplayName: VK
+        UILaunchScreen:
+          UIColorName: LaunchBg
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIRequiredDeviceCapabilities: [arm64]
+        NSCameraUsageDescription: Для съёмки фото и видео в сообщениях и постах
+        NSMicrophoneUsageDescription: Для голосовых сообщений и звонков
+        NSPhotoLibraryUsageDescription: Для выбора фото и видео
+        UIBackgroundModes: [remote-notification]
