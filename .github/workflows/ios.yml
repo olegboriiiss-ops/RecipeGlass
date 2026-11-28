@@ -21,6 +21,11 @@ jobs:
           unzip -q RecipeGlass.zip -d source
           test -d source/RecipeGlass/RecipeGlass.xcodeproj
 
+      - name: Fix asset catalog path from uploaded Xcode project
+        run: |
+          sed -i '' 's|path = Assets.xcassets;|path = Resources/Assets.xcassets;|' source/RecipeGlass/RecipeGlass.xcodeproj/project.pbxproj
+          grep -q 'path = Resources/Assets.xcassets;' source/RecipeGlass/RecipeGlass.xcodeproj/project.pbxproj
+
       - name: Select Xcode
         run: sudo xcode-select -s /Applications/Xcode.app
 
