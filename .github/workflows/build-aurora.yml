@@ -1,0 +1,45 @@
+name: Build Aurora IPA
+
+on:
+  push:
+    paths:
+      - "Aurora.zip"
+      - ".github/workflows/build-aurora.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-26
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Prepare Aurora project
+        run: |
+          unzip -o Aurora.zip -d aurora-src
+          test -d aurora-src/Aurora.xcodeproj
+
+      - name: Build unsigned iOS app
+        run: |
+          xcodebuild \
+            -project aurora-src/Aurora.xcodeproj \
+            -scheme Aurora \
+            -sdk iphoneos \
+            -configuration Release \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Package IPA
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/Aurora.app Payload/
+          /usr/bin/zip -r Aurora-unsigned.ipa Payload
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: Aurora-unsigned-IPA
+          path: Aurora-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 7
