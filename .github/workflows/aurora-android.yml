@@ -1,0 +1,68 @@
+name: Aurora Android APK Build
+
+on:
+  push:
+    paths:
+      - 'AuroraAndroid.zip'
+      - '.github/workflows/aurora-android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Extract Aurora Android project
+        run: |
+          mkdir -p android-src
+          unzip -q AuroraAndroid.zip -d android-src
+          echo "Archive contents:"
+          find android-src -maxdepth 4 -type f | sort | head -200
+
+      - name: Build debug APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          WRAPPER="$(find android-src -type f -name gradlew -print -quit)"
+          if [ -n "$WRAPPER" ]; then
+            PROJECT_DIR="$(dirname "$WRAPPER")"
+            chmod +x "$WRAPPER"
+            "$WRAPPER" -p "$PROJECT_DIR" --no-daemon assembleDebug
+          else
+            SETTINGS="$(find android-src -type f \( -name settings.gradle -o -name settings.gradle.kts \) -print -quit)"
+            if [ -z "$SETTINGS" ]; then
+              echo "Не найден Gradle Android project (settings.gradle/settings.gradle.kts)."
+              exit 1
+            fi
+            PROJECT_DIR="$(dirname "$SETTINGS")"
+            gradle -p "$PROJECT_DIR" --no-daemon assembleDebug
+          fi
+
+      - name: Collect APK
+        run: |
+          mkdir -p dist
+          find android-src -type f -path '*/build/outputs/apk/*/*.apk' -exec cp {} dist/ \;
+          test -n "$(find dist -maxdepth 1 -name '*.apk' -print -quit)"
+          ls -lh dist
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Aurora-Android-APK
+          path: dist/*.apk
+          if-no-files-found: error
+          retention-days: 14
