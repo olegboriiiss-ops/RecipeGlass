@@ -17,8 +17,12 @@ jobs:
           mkdir source
           unzip -q FlowMessenger.zip -d source
           test -f source/FlowMessenger/FlowApp.swift
-          echo "Swift files found:"
-          find source/FlowMessenger -name "*.swift" -print
+          echo "=== ChatPreview declaration and navigation ==="
+          grep -R -n -B 5 -A 12 "navigationDestination(item\|struct ChatPreview\|class ChatPreview" source/FlowMessenger || true
+          echo "=== Components around compiler error ==="
+          nl -ba source/FlowMessenger/DesignSystem/Components.swift | sed -n '215,240p'
+          echo "=== GlassSurface ==="
+          nl -ba source/FlowMessenger/DesignSystem/GlassSurface.swift | sed -n '1,55p'
 
       - name: Generate Xcode project
         run: |
@@ -47,7 +51,6 @@ jobs:
           EOF
           cd source
           xcodegen generate
-          xcodebuild -list -project Flow.xcodeproj
 
       - name: Build unsigned iOS app
         run: |
