@@ -1,0 +1,63 @@
+name: Build FlowMessenger IPA
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "FlowMessenger.zip"
+      - ".github/workflows/build-flowmessenger-ipa.yml"
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - name: Download FlowMessenger source
+        run: |
+          curl -L --fail --retry 3 "https://raw.githubusercontent.com/olegboriiiss-ops/RecipeGlass/main/FlowMessenger.zip" -o FlowMessenger.zip
+          mkdir source
+          unzip -q FlowMessenger.zip -d source
+          echo "Archive contents:"
+          find source -maxdepth 4 \( -name "*.xcodeproj" -o -name "*.xcworkspace" -o -name "project.yml" -o -name "Package.swift" \) -print
+
+      - name: Generate Xcode project if needed
+        run: |
+          if find source -name project.yml -print -quit | grep -q .; then
+            brew install xcodegen
+            cd "$(dirname "$(find "$GITHUB_WORKSPACE/source" -name project.yml -print -quit)")"
+            xcodegen generate
+          fi
+
+      - name: Build unsigned iOS app
+        run: |
+          cd source
+          PROJECT="$(find . -name '*.xcodeproj' -print -quit)"
+          WORKSPACE="$(find . -name '*.xcworkspace' -print -quit)"
+          if [ -n "$WORKSPACE" ]; then
+            CONTAINER=(-workspace "$WORKSPACE")
+          elif [ -n "$PROJECT" ]; then
+            CONTAINER=(-project "$PROJECT")
+          else
+            echo "No Xcode project/workspace found in FlowMessenger.zip"
+            exit 1
+          fi
+
+          xcodebuild -list -json "${CONTAINER[@]}" > /tmp/xcode-list.json
+          SCHEME="$(python3 -c 'import json; d=json.load(open("/tmp/xcode-list.json")); print((d.get("workspace") or d.get("project") or {}).get("schemes", [""])[0])')"
+          if [ -z "$SCHEME" ]; then echo "No shared Xcode scheme found"; exit 1; fi
+          echo "Building scheme: $SCHEME"
+          xcodebuild "${CONTAINER[@]}" -scheme "$SCHEME" -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/DerivedData" CODE_SIGNING_ALLOWED=NO build
+
+          APP="$(find "$RUNNER_TEMP/DerivedData/Build/Products/Release-iphoneos" -maxdepth 1 -name '*.app' -print -quit)"
+          if [ -z "$APP" ]; then echo "Build succeeded but .app was not produced"; exit 1; fi
+          mkdir -p "$GITHUB_WORKSPACE/output/Payload"
+          cp -R "$APP" "$GITHUB_WORKSPACE/output/Payload/"
+          cd "$GITHUB_WORKSPACE/output"
+          zip -qr FlowMessenger-unsigned.ipa Payload
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: FlowMessenger-unsigned-IPA
+          path: output/FlowMessenger-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 14
