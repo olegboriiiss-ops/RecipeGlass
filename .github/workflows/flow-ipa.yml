@@ -1,0 +1,57 @@
+name: Flow iOS IPA
+
+on:
+  push:
+    branches: [flow-ipa]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-26
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode.app
+
+      - name: Verify archive and project
+        run: |
+          test -f Flow.zip
+          unzip -q Flow.zip -d extracted
+          test -d extracted/Flow/Flow.xcodeproj
+          test -f extracted/Flow/Flow.xcodeproj/xcshareddata/xcschemes/Flow.xcscheme
+
+      - name: Build unsigned iOS archive
+        run: |
+          xcodebuild \
+            -project extracted/Flow/Flow.xcodeproj \
+            -scheme Flow \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/Flow.xcarchive \
+            CODE_SIGNING_ALLOWED=NO \
+            archive
+
+      - name: Package unsigned IPA
+        run: |
+          mkdir -p build/ipa/Payload
+          cp -R build/Flow.xcarchive/Products/Applications/Flow.app build/ipa/Payload/
+          cd build/ipa
+          /usr/bin/zip -r ../Flow-unsigned.ipa Payload
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: Flow-unsigned-IPA
+          path: build/Flow-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload Xcode archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: Flow-xcarchive
+          path: build/Flow.xcarchive
+          if-no-files-found: error
+          retention-days: 7
