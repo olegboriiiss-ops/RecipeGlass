@@ -1,4 +1,3 @@
-# Retry build trigger
 name: Build FlowMessenger IPA
 
 on:
@@ -12,48 +11,54 @@ jobs:
   build:
     runs-on: macos-15
     steps:
-      - name: Download FlowMessenger source
+      - name: Download SwiftUI source
         run: |
           curl -L --fail --retry 3 "https://raw.githubusercontent.com/olegboriiiss-ops/RecipeGlass/main/FlowMessenger.zip" -o FlowMessenger.zip
           mkdir source
           unzip -q FlowMessenger.zip -d source
-          echo "Archive contents:"
-          find source -maxdepth 4 \( -name "*.xcodeproj" -o -name "*.xcworkspace" -o -name "project.yml" -o -name "Package.swift" \) -print
+          test -f source/FlowMessenger/FlowApp.swift
+          echo "Swift files found:"
+          find source/FlowMessenger -name "*.swift" -print
 
-      - name: Generate Xcode project if needed
+      - name: Generate Xcode project
         run: |
-          if find source -name project.yml -print -quit | grep -q .; then
-            brew install xcodegen
-            cd "$(dirname "$(find "$GITHUB_WORKSPACE/source" -name project.yml -print -quit)")"
-            xcodegen generate
-          fi
+          brew install xcodegen
+          cat > source/project.yml <<'EOF'
+          name: Flow
+          options:
+            bundleIdPrefix: com.flowmessenger
+            deploymentTarget:
+              iOS: "17.0"
+          targets:
+            Flow:
+              type: application
+              platform: iOS
+              sources:
+                - path: FlowMessenger
+              settings:
+                base:
+                  PRODUCT_BUNDLE_IDENTIFIER: com.flowmessenger.ios
+                  PRODUCT_NAME: Flow
+                  SWIFT_VERSION: "5.0"
+                  TARGETED_DEVICE_FAMILY: "1,2"
+                  GENERATE_INFOPLIST_FILE: YES
+                  INFOPLIST_KEY_CFBundleDisplayName: Flow
+                  INFOPLIST_KEY_UILaunchScreen_Generation: YES
+          EOF
+          cd source
+          xcodegen generate
+          xcodebuild -list -project Flow.xcodeproj
 
       - name: Build unsigned iOS app
         run: |
-          cd source
-          PROJECT="$(find . -name '*.xcodeproj' -print -quit)"
-          WORKSPACE="$(find . -name '*.xcworkspace' -print -quit)"
-          if [ -n "$WORKSPACE" ]; then
-            CONTAINER=(-workspace "$WORKSPACE")
-          elif [ -n "$PROJECT" ]; then
-            CONTAINER=(-project "$PROJECT")
-          else
-            echo "No Xcode project/workspace found in FlowMessenger.zip"
-            exit 1
-          fi
-
-          xcodebuild -list -json "${CONTAINER[@]}" > /tmp/xcode-list.json
-          SCHEME="$(python3 -c 'import json; d=json.load(open("/tmp/xcode-list.json")); print((d.get("workspace") or d.get("project") or {}).get("schemes", [""])[0])')"
-          if [ -z "$SCHEME" ]; then echo "No shared Xcode scheme found"; exit 1; fi
-          echo "Building scheme: $SCHEME"
-          xcodebuild "${CONTAINER[@]}" -scheme "$SCHEME" -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/DerivedData" CODE_SIGNING_ALLOWED=NO build
-
-          APP="$(find "$RUNNER_TEMP/DerivedData/Build/Products/Release-iphoneos" -maxdepth 1 -name '*.app' -print -quit)"
-          if [ -z "$APP" ]; then echo "Build succeeded but .app was not produced"; exit 1; fi
-          mkdir -p "$GITHUB_WORKSPACE/output/Payload"
-          cp -R "$APP" "$GITHUB_WORKSPACE/output/Payload/"
-          cd "$GITHUB_WORKSPACE/output"
+          xcodebuild -project source/Flow.xcodeproj -scheme Flow -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/DerivedData" CODE_SIGNING_ALLOWED=NO build
+          APP="$RUNNER_TEMP/DerivedData/Build/Products/Release-iphoneos/Flow.app"
+          test -d "$APP"
+          mkdir -p output/Payload
+          cp -R "$APP" output/Payload/
+          cd output
           zip -qr FlowMessenger-unsigned.ipa Payload
+          test -s FlowMessenger-unsigned.ipa
 
       - name: Upload IPA
         uses: actions/upload-artifact@v4
